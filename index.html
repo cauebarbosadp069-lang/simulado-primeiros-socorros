@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulado de Primeiros Socorros</title>
+<style>
+/* Material: apostila em papel (Palatino, fundo branco).
+   Paleta dos Blocos 2.0 (skill estudo-para-prova), um papel por cor:
+   preto = título principal; azul = disciplina e títulos de tipo; laranja = botões de banco; verde = linha de apoio, interface e certo;
+   azul-aço = resolução; vermelho-tijolo = errado.
+   Painel de nota: abaixo de 4 vermelho, 4 a 5,9 laranja, 6 a 7,9 verde, 8 a 10 roxo.
+   Quatro tamanhos de texto: 13, 16, 19, 28. */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light;--main:#2F6B4F;--maindark:#143D2A;--mainbg:#E8F2EC;--steel:#5F7FA3;--steelbg:#F4F6F9;--orange:#B5600F;--orangebg:#FBF0E5;--ink:#1d1d1d;--mute:#5a5955;--rule:#d6d9de;--ok:#2F6B4F;--okbg:#E8F2EC;--bad:#712B13;--badbg:#F9E4DC;--red:#B3261E;--purple:#3C3489;--blue:#24497A;--s:13px;--m:16px;--l:19px;--xl:28px}
+html,body{background:#fff;color:var(--ink)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font:var(--m)/1.55 "Palatino Linotype","Book Antiqua",Palatino,serif;padding-bottom:130px;overflow-x:clip}
+html{scroll-padding-top:16px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+[hidden]{display:none!important}
+.mj .tex{visibility:hidden} /* evita mostrar o LaTeX cru enquanto o lote não é composto */
+.wrap{padding:0 10%}
+header{padding-top:20px;border-bottom:1px solid var(--main);padding-bottom:12px}
+.disc{color:var(--blue);font-weight:bold}
+h1{margin:0;font-size:var(--xl);line-height:1.2;color:var(--ink)}
+.sub{font-size:var(--s);font-weight:bold;color:var(--main);margin:2px 0 12px}
+/* topo: banco na primeira linha, à direita; embaixo "Filtros" preso à esquerda e as versões à direita.
+   Os botões encolhem com a tela até 11 px de fonte; abaixo de 660 px de largura passam a quebrar. */
+.ctrls{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.btn,.seg button{min-height:44px;padding:0 14px;border:1.4px solid var(--maindark);border-radius:8px;background:#fff;color:var(--main);font-weight:bold}
+.seg button[aria-pressed=true],.btn.go{background:var(--main);color:#fff}
+.ctrls button{white-space:nowrap;font-size:clamp(11px,1.6vw,16px);padding:0 clamp(5px,1.2vw,14px);min-height:clamp(34px,5vw,44px)}
+.ctrls .seg{flex-wrap:nowrap;justify-content:flex-end;gap:clamp(3px,.7vw,6px)}
+#tipos{grid-area:2/1;justify-self:start}
+#bancos{grid-area:1/1/2/3}
+#bancos button{border-color:var(--orange);color:var(--orange)}
+#bancos button[aria-pressed=true]{background:var(--orange);color:#fff}
+#grupos{grid-area:2/2}
+@media(max-width:660px){.ctrls .seg{flex-wrap:wrap}}
+#panel{margin-top:12px;border-top:1px dashed var(--rule);padding-top:8px}
+/* tipos em colunas, preenchidas de cima para baixo: no mínimo 2, no máximo 8 itens por coluna */
+.list{display:grid;grid-auto-flow:column;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-template-rows:repeat(var(--r),auto);column-gap:20px;margin-top:6px}
+@media(max-width:700px){.list{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--r2),auto)}}
+@media(max-width:480px){.list{display:block}}
+.row{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--rule);font-size:var(--s);line-height:1.3}
+.row:hover{background:var(--mainbg)}
+.row label{display:flex;align-items:center;justify-content:center;width:32px;min-height:36px;align-self:stretch;flex:none;cursor:pointer}
+.row input{width:16px;height:16px;accent-color:var(--main)}
+.row a{flex:1;color:var(--ink);text-decoration:none;padding:8px 0;user-select:none;touch-action:manipulation}
+.row span{font-size:var(--s);color:var(--mute);white-space:nowrap}
+.hint{font-size:var(--s);color:var(--mute);margin:0}
+/* dicas ao usuário: com mouse, aparecem quando ele fica parado sobre a opção; em tela de toque o texto fica visível */
+.touch{display:none}
+@media(hover:none){.touch{display:revert}}
+#tip{position:fixed;max-width:min(300px,80vw);padding:6px 10px;border-radius:6px;background:var(--ink);color:#fff;font-size:var(--s);line-height:1.4;z-index:10;pointer-events:none}
+#result{--nota:var(--red);--notabg:#FBE9E9;margin-top:20px;border:1.4px solid var(--nota);border-radius:8px;overflow:hidden;background:var(--notabg)}
+#result[data-faixa=media]{--nota:var(--orange);--notabg:var(--orangebg)}
+#result[data-faixa=boa]{--nota:var(--ok);--notabg:var(--okbg)}
+#result[data-faixa=otima]{--nota:var(--purple);--notabg:#EEEDF8;border:3px solid var(--ink)}
+#result h2{margin:0;background:var(--nota);color:#fff;font-size:var(--l);padding:6px 16px}
+#result .in{padding:10px 16px}
+#result .btn{border-color:var(--nota);color:var(--nota)}
+#result .btn.go{background:var(--nota);color:#fff}
+.weak{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--rule)}
+.tipo{padding-top:26px}
+.tipo h2{font-size:var(--l);color:var(--blue);margin:0;border-bottom:1px solid var(--blue);padding-bottom:2px}
+.q{padding:14px 0 18px;border-bottom:1px solid var(--rule);content-visibility:auto;contain-intrinsic-size:auto 220px} /* fora da tela não calcula layout */
+.q .n{font-size:var(--l);margin-right:6px}
+.st{overflow-wrap:break-word;overflow-x:auto;overflow-y:hidden}
+/* fórmula larga rola dentro da própria caixa, sem alargar a página no celular */
+.op{max-width:100%}
+.op>span:not(.mark){overflow-x:auto;overflow-y:hidden}
+.st>svg{max-width:100%;height:auto}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:2px 0;margin:.6em 0!important}
+.ops{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ops.col{flex-direction:column;align-items:flex-start}
+.op{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 10px;border:1.4px solid var(--rule);border-radius:9px;background:#fff;text-align:left}
+.op:hover:not(:disabled){border-color:var(--maindark)}
+.op:disabled{cursor:default;color:var(--ink)}
+.op i{font-style:normal;font-weight:bold}
+.op.sel{background:var(--mainbg);border-color:var(--maindark);box-shadow:inset 0 0 0 1px var(--maindark)}
+.op.key{background:var(--okbg);border-color:var(--maindark);box-shadow:inset 0 0 0 1px var(--maindark)}
+.op.wrong{background:var(--badbg);border-color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.mark{font-size:var(--s);font-weight:bold}
+.val{margin-top:10px;border-left:3px solid var(--steel);background:var(--steelbg);padding:6px 12px}
+.reveal{background:none;border:0;color:var(--main);text-decoration:underline;min-height:44px;padding:0;font-size:var(--s)}
+.float{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:80%;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:5;pointer-events:none}
+.float>*{pointer-events:auto}
+.prog{width:100%;height:14px;border-radius:7px;background:#fff;border:1px solid var(--rule);box-shadow:0 3px 12px rgba(0,0,0,.18);overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--red);border-radius:7px;transition:width .3s ease,background-color .3s ease}
+.prog[data-faixa=media] i{background:var(--orange)}
+.prog[data-faixa=boa] i{background:var(--ok)}
+.prog[data-faixa=otima] i{background:var(--purple)}
+.float .btn{box-shadow:0 3px 12px rgba(0,0,0,.18);border-radius:999px}
+#grade{min-height:36px;padding:0 28px;background:var(--purple);border-color:var(--purple);color:#fff;font-size:var(--m)}
+.btn:disabled{opacity:.45;cursor:default}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding-top:24px}
+/* cópia menor no topo, para limpar e desfazer sem rolar até o fim */
+.tools.mini{justify-content:flex-end;gap:6px;padding-top:10px}
+.mini .btn{min-height:28px;padding:0 9px;border-radius:6px;font-size:12px}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+/* aba Resoluções: componentes e cores dos blocos 2.0 (skill estudo-para-prova) */
+.rbox{border:1.4px solid var(--steel);border-radius:8px;overflow:hidden;margin:14px 0 8px;content-visibility:auto;contain-intrinsic-size:auto 900px}
+.rbox>.hd{background:var(--steel);color:#fff;font-weight:bold;font-size:var(--s);padding:5px 16px}
+.rbox>.bd{padding:6px 16px 14px}
+.rbox .enun{border-left:3px solid var(--steel);background:var(--steelbg);padding:6px 12px;margin:6px 0 12px;overflow-x:auto;overflow-y:hidden}
+.rbox .enun p{margin:4px 0}
+.rbox .lbl,.plbl{font-size:var(--s);font-weight:bold;letter-spacing:.4px;color:var(--steel);margin:6px 0}
+.alts{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:8px;align-items:center}
+.alts.col{flex-direction:column;align-items:flex-start}
+.dk{background-color:#161616;background-image:radial-gradient(circle,rgba(255,255,255,.15) 1px,transparent 1.4px);background-size:16px 16px;color:#ececec;border-radius:10px;padding:14px 16px;text-align:center;font-family:"Segoe UI",system-ui,sans-serif}
+.dk .plbl{color:#b4b2a9;margin:2px 0 8px}
+.node{border:1px solid;border-radius:7px;padding:8px 12px;line-height:1.35;overflow-x:auto;overflow-y:hidden}
+.node .t{font-weight:600}
+.node .s{font-size:var(--s);margin-top:2px}
+.nrow{display:flex;gap:10px}.nrow>.node{flex:1}
+.g4{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:0 10px;align-items:stretch}
+.solo{display:none}
+.ar{height:20px;position:relative}
+.ar::before{content:"";position:absolute;left:50%;top:2px;bottom:3px;border-left:1.6px solid #8a8a86}
+.ar::after{content:"";position:absolute;left:calc(50% - 4px);bottom:3px;width:7px;height:7px;border-right:1.6px solid #8a8a86;border-bottom:1.6px solid #8a8a86;transform:rotate(45deg)}
+.nn{background:#1b1b1a;border-color:#3a3a38;color:#fff}.nn .s{color:#b4b2a9}
+.no{background:#633806;border-color:#BA7517;color:#FAC775}.no .s{color:#EF9F27}
+.nbl{background:#3C3489;border-color:#7F77DD;color:#fff}.nbl .s{color:#E6E4FA}
+.ng{background:#085041;border-color:#1D9E75;color:#9FE1CB}.ng .s{color:#5DCAA5}
+.nr{background:#712B13;border-color:#D85A30;color:#F5C4B3}.nr .s{color:#F0997B}
+.dk.key{margin-top:20px;padding:10px}.dk.key .node{padding:4px 6px;font-size:var(--s)}
+@media(max-width:700px){.nrow{flex-wrap:wrap}.nrow>.node{flex:1 1 130px}.g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g4.down{display:none}.solo{display:block}.rbox>.bd{padding:6px 10px 10px}.dk{padding:10px 8px}.dk .node{padding:8px 5px;font-size:13px}}
+#errors{background:var(--badbg);border:2px solid var(--bad);padding:10px 14px;margin-top:12px;font-size:var(--s)}
+.end{font-size:var(--s);color:var(--mute);padding-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header id="top">
+    <div class="disc" id="disc"></div>
+    <h1 id="titulo"></h1>
+    <div class="sub" id="sub"></div>
+    <div class="ctrls">
+      <div class="seg" id="bancos" role="group" aria-label="Banco de questões"></div>
+      <div class="seg" id="grupos" role="group" aria-label="Versão ou prova"></div>
+      <button class="btn" id="tipos" aria-expanded="false" aria-controls="panel" data-dica="Um clique marca o tipo para estudar só os marcados. Dois cliques no nome levam até ele."></button>
+    </div>
+    <p class="hint touch" id="bdica"></p>
+    <div id="panel" hidden></div>
+    <div class="tools mini" id="topo"><button class="btn" data-act="back" hidden>Voltar a responder</button><button class="btn" data-act="reset" data-dica="Suas marcações ficam salvas neste navegador.">Limpar respostas</button><button class="btn" data-act="undo" disabled>Desfazer</button></div>
+  </header>
+  <div id="errors" role="alert" hidden></div>
+  <section id="result" hidden aria-live="polite"></section>
+  <main id="main"></main>
+  <div class="tools"><button class="btn" id="back" hidden>Voltar a responder</button><button class="btn" id="reset" data-dica="Suas marcações ficam salvas neste navegador.">Limpar respostas</button><button class="btn" id="undo" disabled>Desfazer</button></div>
+  <p class="end touch">Suas marcações ficam salvas neste navegador.</p>
+</div>
+<div id="tip" role="tooltip" hidden></div>
+<div class="float">
+  <div class="prog" id="prog" role="progressbar" aria-label="Questões respondidas" aria-valuemin="0"><i></i></div>
+  <button class="btn" id="grade" hidden>Corrigir</button>
+</div>
+
+<script>
+/* ===================== DADOS: edite somente este bloco ===================== */
+const PROVA={
+ "id": "primeiros-socorros-p2",
+ "disciplina": "Primeiros Socorros, P2",
+ "titulo": "Simulado de Primeiros Socorros",
+ "subtitulo": "Múltipla escolha e verdadeiro ou falso, em três versões. Questões de estudo criadas, não são de provas anteriores.",
+ "naoSei": true,
+ "tipos": [
+  "Acionar a emergência",
+  "Urgência, sinais e parâmetros",
+  "Fundamentos, leis e SAMU",
+  "Exame da vítima e RCP",
+  "Engasgo e afogamento",
+  "Desmaio e choque",
+  "Ferimentos e hemorragias",
+  "Queimaduras e ossos",
+  "Convulsão, histeria e drogas",
+  "Venenos e animais",
+  "Emergências clínicas, parto e incêndio"
+ ],
+ "tituloResolucoes": "Questões resolvidas por tema",
+ "bancos": [
+  {
+   "id": "sim",
+   "nome": "Simulado",
+   "dica": "Questões novas em três versões, cada uma com os onze temas.",
+   "grupos": [
+    [
+     "a",
+     "Prova A"
+    ],
+    [
+     "b",
+     "Prova B"
+    ],
+    [
+     "c",
+     "Prova C"
+    ]
+   ]
+  }
+ ],
+ "resolucoes": [
+  {
+   "t": 0,
+   "como": "A questão descreve uma cena e pede o número ou o que informar.",
+   "estr": "Identifique quem resolve o problema principal da cena.",
+   "enun": "Vazamento de gás com fogo numa cozinha. Para quem ligar primeiro?",
+   "ops": [
+    "199",
+    "193",
+    "190",
+    "192"
+   ],
+   "alts": [
+    "é a Defesa Civil",
+    "certa: fogo é com os Bombeiros",
+    "é a Polícia Militar",
+    "SAMU atende o ferido, não combate o fogo"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "O serviço que controla o perigo da cena."
+    ],
+    [
+     "caí na armadilha?",
+     "Há fogo: o risco principal não é clínico."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "fogo em curso",
+      "perigo que ameaça todos"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "fogo = Bombeiros",
+      "193"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "193",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "B"
+  },
+  {
+   "t": 1,
+   "como": "Aparece um valor medido e pede o nome técnico.",
+   "estr": "Lembre a faixa normal e veja para que lado o valor saiu.",
+   "enun": "Um adulto respira 28 vezes por minuto. Como se chama?",
+   "ops": [
+    "Eupneia",
+    "Taquicardia",
+    "Taquipneia",
+    "Bradipneia"
+   ],
+   "alts": [
+    "eupneia é 12 a 20",
+    "taquicardia é do coração",
+    "certa: acima de 20 rpm",
+    "bradipneia é abaixo de 12"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "O nome para respiração acima do normal."
+    ],
+    [
+     "caí na armadilha?",
+     "pneia é respiração; cardia é coração."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "28 respirações/min",
+      "faixa normal 12 a 20"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "acima de 20",
+      "taqui + pneia"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "Taquipneia",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "C"
+  },
+  {
+   "t": 2,
+   "como": "Pergunta sobre ordem de prioridade, lei ou órgão.",
+   "estr": "Volte à regra: primeiro a segurança, depois o socorro.",
+   "enun": "Ao chegar a um acidente com fios caídos, o que fazer primeiro?",
+   "ops": [
+    "Retirar o capacete",
+    "Puxar a vítima",
+    "Começar compressões",
+    "Verificar os riscos do local"
+   ],
+   "alts": [
+    "nunca é o primeiro passo, e quem retira é o bombeiro",
+    "puxar pode eletrocutar você",
+    "só depois de a cena estar segura",
+    "certa: sua segurança vem antes"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "A primeira atitude segura."
+    ],
+    [
+     "caí na armadilha?",
+     "Socorrista ferido vira segunda vítima."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "fios caídos",
+      "risco para quem socorre"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "primeiro eu",
+      "checar a cena"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "Verificar os riscos do local",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "D"
+  },
+  {
+   "t": 3,
+   "como": "Fala em parada, compressão, XABCDE ou Glasgow.",
+   "estr": "Decida se há pulso e respiração antes de escolher a manobra.",
+   "enun": "Adulto sem resposta e sem respirar normalmente. Depois de pedir o 192, deve-se:",
+   "ops": [
+    "Iniciar compressões torácicas",
+    "Dar água",
+    "Elevar as pernas",
+    "Pôr em posição lateral"
+   ],
+   "alts": [
+    "certa: sem respiração, comprime",
+    "nunca dar nada a inconsciente",
+    "conduta de desmaio",
+    "só para quem respira e tem pulso"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "A manobra para quem não respira."
+    ],
+    [
+     "caí na armadilha?",
+     "Posição lateral exige respiração e pulso."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "sem resposta, sem respirar",
+      "parada"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "checar, acionar, bombear",
+      "100 a 120/min"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "Iniciar compressões torácicas",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "A"
+  },
+  {
+   "t": 4,
+   "como": "Há água aspirada ou objeto obstruindo.",
+   "estr": "Veja se o problema é entrada de ar e quem pode agir com segurança.",
+   "enun": "Você vê alguém se afogando e não sabe nadar bem. A primeira ação é:",
+   "ops": [
+    "Esperar a pessoa sair",
+    "Jogar um objeto flutuante e pedir ajuda",
+    "Pular na água",
+    "Fazer Heimlich"
+   ],
+   "alts": [
+    "perde tempo precioso",
+    "certa: ajuda sem se expor",
+    "risco de afogamento duplo",
+    "é para engasgo"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "Ajudar sem virar outra vítima."
+    ],
+    [
+     "caí na armadilha?",
+     "Entrar na água é o erro mais comum."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "socorrista sem treino",
+      "risco de afogamento duplo"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "flutuação primeiro",
+      "depois barco, depois salvamento"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "Jogar um objeto flutuante e pedir ajuda",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "B"
+  },
+  {
+   "t": 5,
+   "como": "Vítima pálida, tonta ou desmaiada.",
+   "estr": "Pense em como levar sangue ao cérebro e o que causou a queda de perfusão.",
+   "enun": "Colega fica pálida e quase desmaia num ônibus cheio. O indicado é:",
+   "ops": [
+    "Fazer compressões",
+    "Manter de pé e abanar",
+    "Sentar e abaixar a cabeça, ou deitar elevando as pernas",
+    "Dar tapas no rosto"
+   ],
+   "alts": [
+    "há pulso e respiração",
+    "de pé o desmaio tende a ocorrer",
+    "certa: favorece o sangue no cérebro",
+    "nunca agredir"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "Restaurar o retorno de sangue ao cérebro."
+    ],
+    [
+     "caí na armadilha?",
+     "Compressão é só para parada."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "quase desmaio",
+      "lipotímia"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "ajudar a gravidade",
+      "cabeça baixa ou pernas altas"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "Sentar e abaixar a cabeça, ou deitar elevando as pernas",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "C"
+  },
+  {
+   "t": 6,
+   "como": "Há sangue, ferida ou parte amputada.",
+   "estr": "Comece pela medida menos agressiva: compressão direta.",
+   "enun": "Corte no antebraço sangra muito. A primeira medida é:",
+   "ops": [
+    "Lavar esfregando com força",
+    "Passar pó de café",
+    "Torniquete imediato",
+    "Compressão direta com gaze ou pano limpo"
+   ],
+   "alts": [
+    "aumenta o sangramento",
+    "contamina a ferida",
+    "só em último caso",
+    "certa: estanca na origem"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "Como estancar primeiro."
+    ],
+    [
+     "caí na armadilha?",
+     "Torniquete pode causar isquemia."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "sangramento intenso",
+      "membro íntegro"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "direta, indireta, torniquete",
+      "nessa ordem"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "Compressão direta com gaze ou pano limpo",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "D"
+  },
+  {
+   "t": 7,
+   "como": "Fala em grau, extensão, osso ou articulação.",
+   "estr": "Na pele, refresque e proteja; no osso, imobilize sem corrigir.",
+   "enun": "Queimadura de água fervente com bolhas no antebraço. O indicado é:",
+   "ops": [
+    "Cobrir com gaze molhada em soro ou água limpa e levar ao hospital",
+    "Passar manteiga",
+    "Encostar gelo direto",
+    "Furar as bolhas"
+   ],
+   "alts": [
+    "certa: protege e resfria",
+    "contamina e retém calor",
+    "lesa mais o tecido",
+    "abre porta para infecção"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "A conduta para 2º grau."
+    ],
+    [
+     "caí na armadilha?",
+     "Receitas caseiras pioram."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "bolhas",
+      "2º grau"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "cobrir e manter úmido",
+      "sem furar"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "Cobrir com gaze molhada em soro ou água limpa e levar ao hospital",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "A"
+  },
+  {
+   "t": 8,
+   "como": "Crise, comportamento alterado ou conceito de droga.",
+   "estr": "Separe proteger a pessoa de conter a pessoa.",
+   "enun": "Pessoa em convulsão no corredor. Qual atitude é errada?",
+   "ops": [
+    "Apoiar a cabeça",
+    "Colocar uma colher na boca",
+    "Virar a cabeça de lado",
+    "Afastar cadeiras"
+   ],
+   "alts": [
+    "é correto",
+    "certa: é o erro, pode ferir e obstruir",
+    "é correto",
+    "é correto"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "A única conduta perigosa."
+    ],
+    [
+     "caí na armadilha?",
+     "A questão pede a errada."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "convulsão",
+      "a pessoa se debate"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "nada na boca",
+      "proteger sem conter"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "Colocar uma colher na boca",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "B"
+  },
+  {
+   "t": 9,
+   "como": "Cita animal, planta ou via de envenenamento.",
+   "estr": "Identifique o agente e evite medidas populares.",
+   "enun": "Banhista queimado por água-viva pede urina. O correto é:",
+   "ops": [
+    "Lavar com água doce",
+    "Aplicar urina",
+    "Lavar com vinagre",
+    "Esfregar areia"
+   ],
+   "alts": [
+    "rompe as cápsulas",
+    "libera mais toxina",
+    "certa: inativa os nematocistos",
+    "espalha os tentáculos"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "O que inativa o veneno."
+    ],
+    [
+     "caí na armadilha?",
+     "Saber popular costuma piorar."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "água-viva",
+      "nematocistos ativos"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "ácido acético 4 a 6%",
+      "por pelo menos 30 s"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "Lavar com vinagre",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "C"
+  },
+  {
+   "t": 10,
+   "como": "Sinais de doença súbita, parto ou tipo de fogo.",
+   "estr": "Ligue o sinal característico à condição.",
+   "enun": "Idoso de repente não consegue erguer um braço e fala enrolado. O que é provável e o que fazer?",
+   "ops": [
+    "Hipertermia, dar banho",
+    "Sono, deixar descansar",
+    "Histeria, ignorar",
+    "AVC, ligar 192"
+   ],
+   "alts": [
+    "não há febre nem calor",
+    "o tempo perdido lesa o cérebro",
+    "nunca ignorar",
+    "certa: perda de força e de fala"
+   ],
+   "pergs": [
+    [
+     "o que a questão quer?",
+     "Reconhecer o quadro e acionar."
+    ],
+    [
+     "caí na armadilha?",
+     "Tempo perdido é cérebro perdido."
+    ]
+   ],
+   "passos": [
+    [
+     "PASSO 1 · DADO DA QUESTÃO",
+     [
+      "no",
+      "perda de força e fala",
+      "início súbito"
+     ]
+    ],
+    [
+     "PASSO 2 · REGRA",
+     [
+      "nbl",
+      "teste SAMU",
+      "192"
+     ]
+    ],
+    [
+     "PASSO 3 · RESPOSTA",
+     [
+      "ng",
+      "AVC, ligar 192",
+      "é a alternativa certa"
+     ]
+    ]
+   ],
+   "k": "D"
+  }
+ ],
+ "questoes": [
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 0,
+   "s": "Qual é o telefone do SAMU?",
+   "o": [
+    "192",
+    "193",
+    "199",
+    "190"
+   ],
+   "k": "A",
+   "res": "192 é o SAMU; 193, Bombeiros; 190, PM; 199, Defesa Civil."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 0,
+   "s": "Ao alertar o socorro, qual conjunto de informações deve ser passado, com calma?",
+   "o": [
+    "Diagnóstico provável e remédio a usar",
+    "Local, tipo de perigo, número e estado das vítimas",
+    "Apenas o local",
+    "Nome, CPF e plano de saúde da vítima"
+   ],
+   "k": "B",
+   "res": "Alertar: calma, local, tipo de perigo, nº de vítimas e estado das vítimas."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 0,
+   "s": "Verdadeiro ou falso? Uma pessoa leiga que não sabe prestar o atendimento e também não chama socorro pode responder por omissão de socorro.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "O art. 135 do Código Penal inclui não pedir o socorro da autoridade pública."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 0,
+   "s": "Há um incêndio em um prédio. Qual número chamar?",
+   "o": [
+    "192",
+    "191",
+    "193",
+    "199"
+   ],
+   "k": "C",
+   "res": "193 é o Corpo de Bombeiros."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 0,
+   "s": "A pena prevista no art. 135 do Código Penal (omissão de socorro) é:",
+   "o": [
+    "Reclusão de 2 a 5 anos",
+    "Apenas advertência",
+    "Perda do registro profissional",
+    "Detenção de 1 a 6 meses ou multa"
+   ],
+   "k": "D",
+   "res": "Detenção de 1 a 6 meses ou multa."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 0,
+   "s": "Verdadeiro ou falso? O número 199 é o da Defesa Civil.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "199 é a Defesa Civil."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 0,
+   "s": "Na RCP, qual é a sequência de ações iniciais?",
+   "o": [
+    "Checar, acionar, bombear",
+    "Ventilar, checar, acionar",
+    "Acionar, bombear, checar",
+    "Bombear, checar, acionar"
+   ],
+   "k": "A",
+   "res": "Checar a vítima, acionar o socorro e bombear (comprimir)."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 0,
+   "s": "Qual é o número do Corpo de Bombeiros e o da Polícia Militar, nessa ordem?",
+   "o": [
+    "190 e 193",
+    "193 e 190",
+    "193 e 197",
+    "192 e 190"
+   ],
+   "k": "B",
+   "res": "193 Bombeiros, 190 PM."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 0,
+   "s": "Verdadeiro ou falso? Ao transportar um acidentado, deve-se sempre removê-lo por conta própria antes de chamar o serviço de emergência.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Só se move com risco iminente; sempre que possível aguarda-se 199, 193 ou 192."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 1,
+   "s": "Segundo o CFM, urgência é:",
+   "o": [
+    "Qualquer doença crônica",
+    "Situação que só o bombeiro atende",
+    "Agravo imprevisto sem risco potencial de vida, que precisa de atendimento",
+    "Risco iminente de vida que exige tratamento imediato"
+   ],
+   "k": "C",
+   "res": "Risco iminente de vida define emergência."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 1,
+   "s": "Pupilas anisocóricas (tamanhos diferentes) sugerem principalmente:",
+   "o": [
+    "Desidratação",
+    "Apenas pouca luz",
+    "Visão normal",
+    "AVC ou traumatismo cranioencefálico"
+   ],
+   "k": "D",
+   "res": "Anisocoria: AVC, TCE."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 1,
+   "s": "Verdadeiro ou falso? Sintoma é o que o socorrista observa com os sentidos; sinal é o que a vítima sente e relata.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "É o contrário."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 1,
+   "s": "Coloração azulada da pele por falta de oxigênio chama-se:",
+   "o": [
+    "Cianose",
+    "Equimose",
+    "Hiperemia",
+    "Icterícia"
+   ],
+   "k": "A",
+   "res": "Icterícia é amarelada; hiperemia, vermelha; equimose, mancha roxa por pancada."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 1,
+   "s": "Uma frequência cardíaca de 48 bpm em um adulto é classificada como:",
+   "o": [
+    "Bradipneia",
+    "Bradicardia",
+    "Normocardia",
+    "Taquicardia"
+   ],
+   "k": "B",
+   "res": "Abaixo de 60 bpm é bradicardia; bradipneia é respiração lenta."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 1,
+   "s": "Verdadeiro ou falso? Eupneia em adulto corresponde a 12 a 20 respirações por minuto.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Abaixo de 12 é bradipneia; acima de 20, taquipneia."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 1,
+   "s": "São os quatro sinais vitais citados na disciplina:",
+   "o": [
+    "Pulso, pupilas, glicemia e peso",
+    "Pupilas, cor da pele, consciência e dor",
+    "Temperatura, pulso, respiração e pressão arterial",
+    "Temperatura, saturação, altura e reflexos"
+   ],
+   "k": "C",
+   "res": "Pupilas, cor da pele e consciência são sinais de apoio."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 1,
+   "s": "Midríase significa:",
+   "o": [
+    "Pupilas contraídas",
+    "Pupilas simétricas e normais",
+    "Pele amarelada",
+    "Pupilas dilatadas"
+   ],
+   "k": "D",
+   "res": "Miose é contração; isocóricas são simétricas."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 1,
+   "s": "Verdadeiro ou falso? Icterícia é a coloração amarelada por acúmulo de bilirrubina.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Definição de icterícia."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 2,
+   "s": "Na ordem de segurança do socorrista, quem vem primeiro?",
+   "o": [
+    "O próprio socorrista",
+    "A equipe",
+    "Os curiosos",
+    "A vítima"
+   ],
+   "k": "A",
+   "res": "Primeiro eu, depois a equipe, por último a vítima."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 2,
+   "s": "A portaria que criou oficialmente o SAMU 192, em 2003, é a:",
+   "o": [
+    "Portaria 1.010",
+    "Portaria 1.864",
+    "Resolução 357",
+    "Lei 8.080"
+   ],
+   "k": "B",
+   "res": "1.010/2011 institui a rede de urgências; 8.080 é a Lei Orgânica da Saúde."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 2,
+   "s": "Verdadeiro ou falso? Na hierarquia das normas, a resolução está acima da lei.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Lei, decreto, portaria, resolução: a resolução é a mais baixa."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 2,
+   "s": "Pela Res. CFF 357/2001, o farmacêutico deve exibir em lugar visível:",
+   "o": [
+    "A lista de medicamentos controlados",
+    "O curso de primeiros socorros",
+    "Nome, endereço e telefone dos hospitais mais próximos",
+    "A tabela de sinais vitais"
+   ],
+   "k": "C",
+   "res": "É o art. 77."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 2,
+   "s": "Quem foi cofundador do Comitê Internacional da Cruz Vermelha?",
+   "o": [
+    "Virginia Apgar",
+    "Henry Heimlich",
+    "Sigmund Freud",
+    "Jean Henry Dunant"
+   ],
+   "k": "D",
+   "res": "Dunant, também Nobel da Paz de 1901."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 2,
+   "s": "Verdadeiro ou falso? Entre vários feridos, a preferência é de quem corre maior risco de vida, como em parada cardiorrespiratória ou sangramento intenso.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "É o 9º mandamento."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 2,
+   "s": "Qual destas doenças o socorrista pode adquirir pelo sangue?",
+   "o": [
+    "Hepatite B",
+    "Hepatite A",
+    "Pediculose",
+    "Tuberculose"
+   ],
+   "k": "A",
+   "res": "Sangue: AIDS, hepatites B e C. Hepatite A é por fezes."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 2,
+   "s": "Higienizar a pele com álcool 70% antes de uma coleta é um exemplo de:",
+   "o": [
+    "Extricação",
+    "Antissepsia",
+    "Esterilização",
+    "Assepsia"
+   ],
+   "k": "B",
+   "res": "Antissepsia age na pele ou mucosa; assepsia afasta microrganismos de ambientes e objetos."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 2,
+   "s": "Verdadeiro ou falso? Lavar as mãos antes e depois de socorrer protege o socorrista e a vítima.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Cerca de 1 minuto, antes e depois."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 3,
+   "s": "No protocolo XABCDE, a letra X indica:",
+   "o": [
+    "Exposição da vítima",
+    "Avaliação neurológica",
+    "Controle de hemorragia externa exsanguinante",
+    "Abertura das vias aéreas"
+   ],
+   "k": "C",
+   "res": "X vem antes de A porque a hemorragia intensa mata primeiro."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 3,
+   "s": "Qual é a frequência recomendada das compressões torácicas no adulto?",
+   "o": [
+    "30 por minuto",
+    "140 a 160 por minuto",
+    "60 a 80 por minuto",
+    "100 a 120 por minuto"
+   ],
+   "k": "D",
+   "res": "100 a 120/min, 5 a 6 cm, com retorno completo do tórax."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 3,
+   "s": "Verdadeiro ou falso? A posição lateral de segurança é indicada para vítima inconsciente que respira e tem pulso, sem trauma grave.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Ela protege a via aérea."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 3,
+   "s": "A profundidade das compressões no adulto, pela AHA 2025 citada em aula, é de:",
+   "o": [
+    "5 a 6 cm",
+    "8 a 10 cm",
+    "1 a 2 cm",
+    "3 cm"
+   ],
+   "k": "A",
+   "res": "5 a 6 cm."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 3,
+   "s": "Uma pontuação 7 na escala de Glasgow corresponde a traumatismo:",
+   "o": [
+    "Leve",
+    "Grave",
+    "Moderado",
+    "Normal"
+   ],
+   "k": "B",
+   "res": "3 a 8 grave; 9 a 12 moderado; 13 a 15 leve."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 3,
+   "s": "Verdadeiro ou falso? Recoil completo significa manter o tórax um pouco comprimido entre uma compressão e outra.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "É deixar o tórax voltar por completo, para o coração encher."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 3,
+   "s": "A relação compressões:ventilações no adulto é:",
+   "o": [
+    "15:2",
+    "30:5",
+    "30:2",
+    "5:1"
+   ],
+   "k": "C",
+   "res": "30 compressões para 2 ventilações."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 3,
+   "s": "No código AMPLA do exame secundário, a letra M refere-se a:",
+   "o": [
+    "Movimento dos membros",
+    "Monitorização",
+    "Máscara de ventilação",
+    "Medicamentos em uso habitual"
+   ],
+   "k": "D",
+   "res": "AMPLA: alergia, medicamentos, passado médico, líquidos e alimentos, ambiente."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 3,
+   "s": "Verdadeiro ou falso? Parada cardíaca e infarto são a mesma coisa.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Parada: o coração para de bater. Infarto: parte do coração deixa de ser irrigada."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 4,
+   "s": "Um corpo estranho está fixo no olho de um colega. A conduta correta é:",
+   "o": [
+    "Não tentar retirar e encaminhar ao médico",
+    "Esfregar o olho",
+    "Retirar com pinça",
+    "Puxar com cotonete"
+   ],
+   "k": "A",
+   "res": "Corpo estranho fixo só o médico retira."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 4,
+   "s": "No afogamento, a principal causa da parada cardiorrespiratória é:",
+   "o": [
+    "Choque anafilático",
+    "Falta de oxigênio (hipóxia)",
+    "Hemorragia",
+    "Hipotermia"
+   ],
+   "k": "B",
+   "res": "Por isso as ventilações vêm primeiro."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 4,
+   "s": "Verdadeiro ou falso? Quem não é treinado deve entrar imediatamente na água para salvar o afogado.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Primeiro jogar objeto flutuante, corda ou galho; há risco de afogamento duplo."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 4,
+   "s": "No afogamento, antes da RCP 30:2 recomenda-se:",
+   "o": [
+    "Posição de pernas elevadas",
+    "Manobra de Heimlich repetida",
+    "5 ventilações de resgate",
+    "Dar água para beber"
+   ],
+   "k": "C",
+   "res": "5 ventilações iniciais."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 4,
+   "s": "Uma pessoa engasgada está sozinha. O que o material sugere?",
+   "o": [
+    "Deitar de bruços e esperar",
+    "Beber muita água",
+    "Colocar os dedos na garganta às cegas",
+    "Comprimir o abdome contra o encosto de uma cadeira"
+   ],
+   "k": "D",
+   "res": "A cadeira faz a compressão do diafragma."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 4,
+   "s": "Verdadeiro ou falso? O engasgo com obstrução da via aérea é uma emergência.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Vítima engasgada é emergência."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 4,
+   "s": "Na desobstrução de um bebê engasgado, faz-se:",
+   "o": [
+    "Golpes nas costas e compressões no tórax, com a cabeça mais baixa",
+    "Compressões abdominais como no adulto",
+    "Sacudir o bebê pelos pés",
+    "Ventilar sem desobstruir"
+   ],
+   "k": "A",
+   "res": "Bebê: apoiado no antebraço, cabeça mais baixa."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 4,
+   "s": "Qual é a definição de afogamento?",
+   "o": [
+    "Parada cardíaca por frio",
+    "Insuficiência respiratória por aspiração de líquido",
+    "Desmaio dentro da água",
+    "Ingestão de água sem sintomas"
+   ],
+   "k": "B",
+   "res": "Aspiração durante submersão ou imersão."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 4,
+   "s": "Verdadeiro ou falso? O sinal universal de engasgo é levar a mão ao pescoço.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Pergunte se a pessoa consegue falar."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 5,
+   "s": "A conduta correta no desmaio é:",
+   "o": [
+    "Dar álcool para cheirar",
+    "Jogar água fria no rosto",
+    "Deitar de costas e elevar as pernas",
+    "Pôr a pessoa de pé"
+   ],
+   "k": "C",
+   "res": "Elevar as pernas melhora o retorno venoso ao cérebro."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 5,
+   "s": "O choque por hemorragia grave é classificado como:",
+   "o": [
+    "Cardiogênico",
+    "Anafilático",
+    "Neurogênico",
+    "Hipovolêmico"
+   ],
+   "k": "D",
+   "res": "Perde-se volume de sangue."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 5,
+   "s": "Verdadeiro ou falso? Se a vítima de desmaio não se recuperar em 2 a 3 minutos, deve-se procurar auxílio médico.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Inconsciência prolongada é caso para médico."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 5,
+   "s": "Uma reação alérgica grave após picada de inseto, com queda de pressão, é um choque:",
+   "o": [
+    "Distributivo anafilático",
+    "Séptico",
+    "Cardiogênico",
+    "Hipovolêmico"
+   ],
+   "k": "A",
+   "res": "Anafilaxia: ligar 192."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 5,
+   "s": "São sinais de estado de choque:",
+   "o": [
+    "Pupilas isocóricas e apetite",
+    "Confusão, pouca urina e extremidades frias",
+    "Febre baixa e coriza",
+    "Pele rosada, pulso lento e muita urina"
+   ],
+   "k": "B",
+   "res": "Também dispneia, mottling e hipotensão."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 5,
+   "s": "Verdadeiro ou falso? O soro Ringer com lactato repõe as hemácias perdidas.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Cristaloide não repõe hemácias nem plaquetas."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 5,
+   "s": "Lipotímia é:",
+   "o": [
+    "O desmaio prolongado com convulsão",
+    "Um tipo de choque séptico",
+    "A sensação de quase desmaio",
+    "Uma fratura de crânio"
+   ],
+   "k": "C",
+   "res": "Sentar e abaixar a cabeça, ou deitar e elevar as pernas."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 5,
+   "s": "O choque séptico decorre de:",
+   "o": [
+    "Perda de sangue",
+    "Lesão da medula",
+    "Infarto",
+    "Resposta desregulada a uma infecção"
+   ],
+   "k": "D",
+   "res": "É a forma mais grave da sepse."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 5,
+   "s": "Verdadeiro ou falso? No choque, a hipotensão pode não aparecer nas fases iniciais.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Não dependa só da pressão."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 6,
+   "s": "Há uma faca encravada no braço da vítima. O que fazer?",
+   "o": [
+    "Não retirar e levar ao hospital",
+    "Retirar e lavar",
+    "Girar para estancar",
+    "Retirar e comprimir"
+   ],
+   "k": "A",
+   "res": "Objeto encravado só se retira no hospital."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 6,
+   "s": "Sangue vermelho vivo eliminado com tosse chama-se:",
+   "o": [
+    "Melena",
+    "Hemoptise",
+    "Hematêmese",
+    "Epistaxe"
+   ],
+   "k": "B",
+   "res": "Hematêmese é vômito de sangue, mais escuro."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 6,
+   "s": "Verdadeiro ou falso? O torniquete é a primeira medida em qualquer sangramento.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "É o último recurso: amputação e esmagamento."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 6,
+   "s": "Como transportar um dente avulsionado?",
+   "o": [
+    "Em álcool 70%",
+    "Seco em um lenço",
+    "Em leite integral, solução de Hank, água de coco ou água com sal",
+    "Congelado direto no gelo"
+   ],
+   "k": "C",
+   "res": "Meios que preservam as células."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 6,
+   "s": "Sangramento pelo nariz é chamado de:",
+   "o": [
+    "Estomatorragia",
+    "Metrorragia",
+    "Otorragia",
+    "Epistaxe"
+   ],
+   "k": "D",
+   "res": "Otorragia: ouvido; estomatorragia: boca."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 6,
+   "s": "Verdadeiro ou falso? Em ferimentos abertos, o algodão é preferível à gaze.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Algodão solta fiapos; usar gaze estéril."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 6,
+   "s": "Na síndrome do esmagamento, a lesão renal é causada principalmente pela:",
+   "o": [
+    "Mioglobina",
+    "Bilirrubina",
+    "Glicose",
+    "Hemoglobina glicada"
+   ],
+   "k": "A",
+   "res": "O músculo destruído libera mioglobina e potássio."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 6,
+   "s": "Objeto rombo que produz ferida de bordas irregulares causa:",
+   "o": [
+    "Avulsão",
+    "Laceração",
+    "Incisão",
+    "Escoriação"
+   ],
+   "k": "B",
+   "res": "Incisão tem bordas regulares."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 6,
+   "s": "Verdadeiro ou falso? Uma parte amputada deve ir protegida em saco plástico, resfriada, sem contato direto com o gelo.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "O gelo direto lesa o tecido."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 7,
+   "s": "Queimadura com bolhas é, em geral, de:",
+   "o": [
+    "3º grau",
+    "1º grau",
+    "2º grau",
+    "4º grau"
+   ],
+   "k": "C",
+   "res": "Atinge a derme."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 7,
+   "s": "Lesão de ligamento por torção é:",
+   "o": [
+    "Distensão",
+    "Luxação",
+    "Fratura",
+    "Entorse"
+   ],
+   "k": "D",
+   "res": "Distensão é músculo ou tendão; luxação é osso fora da articulação."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 7,
+   "s": "Verdadeiro ou falso? Passar creme dental em uma queimadura ajuda a refrescar e é recomendado.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Não usar creme dental, óleo, manteiga, café nem gelo."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 7,
+   "s": "Pela regra dos 9 no adulto, o tronco corresponde a:",
+   "o": [
+    "36%",
+    "45%",
+    "18%",
+    "9%"
+   ],
+   "k": "A",
+   "res": "Tronco 36, cada perna 18, cada braço 9, cabeça 9."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 7,
+   "s": "Sinal de Battle (roxo atrás da orelha) sugere fratura de:",
+   "o": [
+    "Bacia",
+    "Crânio",
+    "Costelas",
+    "Fêmur"
+   ],
+   "k": "B",
+   "res": "Junto com o sinal de guaxinim, indica fratura de crânio."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 7,
+   "s": "Verdadeiro ou falso? Na queimadura, o risco de vida se relaciona mais com a extensão do que com a profundidade.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Grande queimadura: mais de 10% do corpo."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 7,
+   "s": "Diante de uma fratura, deve-se:",
+   "o": [
+    "Alinhar o osso puxando",
+    "Massagear o local",
+    "Imobilizar como está, incluindo as articulações vizinhas",
+    "Pedir para a vítima caminhar"
+   ],
+   "k": "C",
+   "res": "Não tentar corrigir a deformidade."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 7,
+   "s": "Calor em ambiente fechado e muito quente causa:",
+   "o": [
+    "Insolação",
+    "Hipotermia",
+    "Cianose",
+    "Intermação"
+   ],
+   "k": "D",
+   "res": "Insolação vem da exposição direta ao sol."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 7,
+   "s": "Verdadeiro ou falso? A redução de uma luxação deve ser feita pelo primeiro socorrista no local.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "A redução é do serviço de emergência."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 8,
+   "s": "Durante uma convulsão, deve-se:",
+   "o": [
+    "Apoiar a cabeça, afastar objetos e deixá-la de lado",
+    "Dar água",
+    "Segurar braços e pernas com força",
+    "Colocar um pano na boca"
+   ],
+   "k": "A",
+   "res": "Não conter nem introduzir nada na boca."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 8,
+   "s": "Qual definição de droga é usada em medicina?",
+   "o": [
+    "Qualquer alimento",
+    "Qualquer substância capaz de modificar a função de organismos vivos",
+    "Apenas substâncias ilegais",
+    "Somente produtos sintéticos"
+   ],
+   "k": "B",
+   "res": "Resulta em mudanças fisiológicas ou de comportamento."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 8,
+   "s": "Verdadeiro ou falso? A saliva de quem está convulsionando é contagiosa.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Não é contagiosa; nunca negue socorro."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 8,
+   "s": "A origem da palavra droga é o holandês antigo droog, que significa:",
+   "o": [
+    "Remédio amargo",
+    "Veneno",
+    "Folha seca",
+    "Raiz viva"
+   ],
+   "k": "C",
+   "res": "Daí a ligação com a planta seca."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 8,
+   "s": "Qual destes é um depressor do sistema nervoso central?",
+   "o": [
+    "Anfetamina",
+    "Nicotina",
+    "Cocaína",
+    "Álcool"
+   ],
+   "k": "D",
+   "res": "Os outros são estimulantes."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 8,
+   "s": "Verdadeiro ou falso? Na crise histérica a pessoa não responde a estímulos dolorosos.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Ela responde à dor e pisca rápido."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 8,
+   "s": "A transformação de uma matéria-prima com propriedade terapêutica em produto para uso dá origem ao:",
+   "o": [
+    "Medicamento",
+    "Antígeno",
+    "Veneno",
+    "Nematocisto"
+   ],
+   "k": "A",
+   "res": "Droga (matéria-prima), fármaco (princípio ativo), medicamento (produto)."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 8,
+   "s": "GHB, Rohypnol e cetamina usados para dopar causam:",
+   "o": [
+    "Apenas febre",
+    "Sedação, confusão e amnésia",
+    "Euforia sem perda de memória",
+    "Melhora da coordenação"
+   ],
+   "k": "B",
+   "res": "Atenção a bebidas em festas."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 8,
+   "s": "Verdadeiro ou falso? Após uma convulsão, a vítima consciente dispensa ida ao hospital.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Deve ser encaminhada ao hospital mesmo consciente."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 9,
+   "s": "Na ferroada de água-viva, deve-se lavar com:",
+   "o": [
+    "Água doce",
+    "Urina",
+    "Vinagre",
+    "Álcool"
+   ],
+   "k": "C",
+   "res": "Vinagre inativa os nematocistos; depois, água quente."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 9,
+   "s": "Na picada de cobra, a conduta correta é:",
+   "o": [
+    "Cortar e sugar",
+    "Fazer torniquete",
+    "Aplicar gelo",
+    "Repouso, lavar com água e sabão e levar ao hospital para o soro"
+   ],
+   "k": "D",
+   "res": "O único tratamento comprovado é o soro específico."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 9,
+   "s": "Verdadeiro ou falso? O soro anticrotálico serve também para acidente com jararaca.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "A soroterapia é específica: jararaca pede antibotrópico."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 9,
+   "s": "Para retirar um carrapato, deve-se:",
+   "o": [
+    "Puxar reto com pinça fina, perto da boca, sem girar",
+    "Esmagar com os dedos",
+    "Passar óleo ou esmalte",
+    "Queimar com fósforo"
+   ],
+   "k": "A",
+   "res": "Para ele não regurgitar."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 9,
+   "s": "Como retirar o ferrão de uma abelha?",
+   "o": [
+    "Sugando",
+    "Raspando com um cartão, sem espremer",
+    "Deixando por 24 horas",
+    "Apertando com os dedos"
+   ],
+   "k": "B",
+   "res": "Espremer injeta mais veneno."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 9,
+   "s": "Verdadeiro ou falso? Ao ingerir um corrosivo forte, como soda cáustica, não se deve provocar vômito.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "O vômito faz o produto lesar de novo."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 9,
+   "s": "Qual aranha tem tratamento com soro antiaracnídeo e antitetânico, segundo o material?",
+   "o": [
+    "Armadeira",
+    "Viúva-negra",
+    "Aranha-marrom",
+    "Caranguejeira"
+   ],
+   "k": "C",
+   "res": "Loxosceles."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 9,
+   "s": "Comigo-ninguém-pode e espirradeira são exemplos de:",
+   "o": [
+    "Drogas sintéticas",
+    "Animais peçonhentos",
+    "Extintores",
+    "Plantas tóxicas"
+   ],
+   "k": "D",
+   "res": "Também mamona, tinhorão, alamanda."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 9,
+   "s": "Verdadeiro ou falso? Acidente por animal peçonhento constitui emergência médica.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "Sempre."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 10,
+   "s": "Boca torta, perda de força no braço e dificuldade de fala sugerem:",
+   "o": [
+    "AVC",
+    "Intermação",
+    "Hipoglicemia simples",
+    "Crise histérica"
+   ],
+   "k": "A",
+   "res": "SAMU: Sorria, Abrace, Música, Urgente (192)."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 10,
+   "s": "Fogo em óleo de cozinha é da classe:",
+   "o": [
+    "A",
+    "K",
+    "D",
+    "C"
+   ],
+   "k": "B",
+   "res": "K: óleos e gorduras de cocção."
+  },
+  {
+   "b": "sim",
+   "g": "a",
+   "t": 10,
+   "s": "Verdadeiro ou falso? No recém-nascido saudável, o cordão deve ser clampeado após pelo menos 60 segundos.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "AHA 2025: melhora ferro e oxigenação."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 10,
+   "s": "Um Apgar 5 indica:",
+   "o": [
+    "Boa vitalidade",
+    "Ausência de vida",
+    "Asfixia moderada",
+    "Asfixia grave"
+   ],
+   "k": "C",
+   "res": "7 a 10 boa; 4 a 6 moderada; 0 a 3 grave."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 10,
+   "s": "Abafar um fogo com uma tampa atua retirando o:",
+   "o": [
+    "Calor",
+    "Combustível",
+    "Extintor",
+    "Comburente (oxigênio)"
+   ],
+   "k": "D",
+   "res": "Resfriamento tira calor; isolamento tira combustível."
+  },
+  {
+   "b": "sim",
+   "g": "b",
+   "t": 10,
+   "s": "Verdadeiro ou falso? Em incêndio elétrico, o jato de água é a melhor escolha.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "B",
+   "res": "Classe C: pó químico seco ou CO2."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 10,
+   "s": "Na dor torácica sugestiva de infarto, enquanto se aguarda o socorro, pode-se incentivar a mascar aspirina se:",
+   "o": [
+    "Não houver alergia nem contraindicação",
+    "A dor for claramente muscular",
+    "A pessoa teve hemorragia recente",
+    "Houver dúvida sobre a causa"
+   ],
+   "k": "A",
+   "res": "Na dúvida, não."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 10,
+   "s": "Suor frio, confusão, visão turva e sonolência em um diabético sugerem:",
+   "o": [
+    "Crise hipertensiva",
+    "Hipoglicemia",
+    "Hipertermia",
+    "Fratura de crânio"
+   ],
+   "k": "B",
+   "res": "São sintomas de hipoglicemia."
+  },
+  {
+   "b": "sim",
+   "g": "c",
+   "t": 10,
+   "s": "Verdadeiro ou falso? Dor no quadrante inferior direito do abdome é uma pista de problema no apêndice, mas não fecha diagnóstico.",
+   "o": [
+    "Verdadeiro",
+    "Falso"
+   ],
+   "k": "A",
+   "res": "O local orienta, não diagnostica."
+  }
+ ]
+};
+/* =================== FIM DOS DADOS: o motor vem abaixo =================== */
+</script>
+<script>window.MathJax={tex:{inlineMath:[["$","$"]],displayMath:[["$$","$$"]]},svg:{fontCache:"global"},startup:{typeset:false}};</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const L="ABCDEFG";
+const seen={};
+/* o id vem do conteúdo, não da posição: inserir ou reordenar questões não move as marcações salvas */
+const hash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+const Q=PROVA.questoes.map(q=>{const base=[q.b,q.g,hash(JSON.stringify([q.s,q.o]))].join("-");seen[base]=(seen[base]||0)+1;return{...q,id:base+"-"+seen[base]}});
+
+/* conferência dos dados: erro de digitação aparece na tela em vez de virar gabarito errado */
+const errs=[];
+Q.forEach(q=>{
+  const w=q.rot||q.id,b=PROVA.bancos.find(x=>x.id===q.b);
+  if(!b)errs.push(w+": banco inexistente");else if(!b.grupos.some(g=>g[0]===q.g))errs.push(w+": grupo inexistente");
+  if(!Number.isInteger(q.t)||!PROVA.tipos[q.t])errs.push(w+": tipo inexistente");
+  if(!Array.isArray(q.o)||q.o.length<2||q.o.length>6)errs.push(w+": use de 2 a 6 alternativas");
+  else{if(L.indexOf(q.k)<0||L.indexOf(q.k)>=q.o.length||q.k.length!==1)errs.push(w+": gabarito fora das alternativas");
+    if(new Set(q.o).size!==q.o.length)errs.push(w+": alternativas repetidas")}
+});
+const resOk=[],resT=new Set();
+const noOk=n=>Array.isArray(n)&&(Array.isArray(n[0])?n.every(noOk):typeof n[0]==="string");
+(PROVA.resolucoes||[]).forEach((x,i)=>{
+  const w="Resolução "+(i+1),e=[];
+  if(!Number.isInteger(x.t)||!PROVA.tipos[x.t])e.push("tipo inexistente");else if(resT.has(x.t))e.push("já existe resolução para o tipo "+(x.t+1));
+  if(!Array.isArray(x.ops)||x.ops.length<2||x.ops.length>6)e.push("use de 2 a 6 alternativas em ops");
+  else{if(!x.k||x.k.length!==1||!L.slice(0,x.ops.length).includes(x.k))e.push("gabarito fora das alternativas");
+    if(new Set(x.ops).size!==x.ops.length)e.push("alternativas repetidas");
+    if(!Array.isArray(x.alts)||x.alts.length!==x.ops.length)e.push("alts precisa de um item por alternativa")}
+  if(!x.enun||!x.como||!x.estr||!Array.isArray(x.pergs)||!Array.isArray(x.passos))e.push("faltam campos (enun, como, estr, pergs, passos)");
+  if(Array.isArray(x.pergs)&&!x.pergs.every(p=>Array.isArray(p)&&p.length===2))e.push("cada item de pergs é [pergunta, resposta]");
+  if(Array.isArray(x.passos)&&!x.passos.every(p=>Array.isArray(p)&&p.slice(1).every(noOk)))e.push("cada item de passos é [rótulo, nó, nó...]");
+  if(e.length)errs.push(...e.map(m=>w+": "+m));else{resT.add(x.t);resOk.push(x)}
+});
+if(errs.length){$("errors").hidden=false;$("errors").innerHTML="<b>Erros nos dados:</b><br>"+errs.join("<br>")}
+
+const KEY="simulado:"+PROVA.id;
+let st={b:PROVA.bancos[0].id,g:{},filter:[],ans:{},shown:{},graded:false,onlyWrong:false};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.ans)Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const RS=resOk.map(x=>({...x,id:"res-"+x.t})).sort((a,b)=>a.t-b.t);
+const BANKS=PROVA.bancos.concat(RS.length?[{id:"res",nome:"Resoluções",titulo:PROVA.tituloResolucoes||"Resoluções comentadas",dica:"Uma questão nova de cada tipo, resolvida passo a passo e comentada.",grupos:[["*","Todas"]]}]:[]);
+const bank=()=>BANKS.find(b=>b.id===st.b)||BANKS[0];
+const solving=()=>bank().id==="res";
+const group=()=>{const gs=bank().grupos,g=st.g[bank().id];return gs.some(x=>x[0]===g)||(g==="*"&&gs.length>1)?g:gs[0][0]};
+st.filter=st.filter.filter(t=>PROVA.tipos[t]);
+const inGroup=()=>Q.filter(q=>Array.isArray(q.o)&&q.b===bank().id&&(group()==="*"||q.g===group()));
+const selected=()=>inGroup().filter(q=>!st.filter.length||st.filter.includes(q.t));
+const right=q=>st.ans[q.id]===q.k&&!st.shown[q.id];
+const shownQs=()=>selected().filter(q=>!(st.graded&&st.onlyWrong&&right(q)));
+
+/* desfazer: guarda as marcações antes de qualquer ação que apaga */
+let backup=null;
+function wipe(qs){if(!qs.some(q=>st.ans[q.id]||st.shown[q.id]))return; /* nada a apagar: preserva o desfazer anterior */
+  backup=qs.filter(q=>st.ans[q.id]||st.shown[q.id]).map(q=>({id:q.id,ans:st.ans[q.id],shown:st.shown[q.id]}));
+  qs.forEach(q=>{delete st.ans[q.id];delete st.shown[q.id]});$("undo").disabled=false}
+
+/* LaTeX: compõe só o que ainda tem a classe "tex", em lotes pequenos, para o clique responder na hora */
+let composing=false;
+async function typeset(){
+  const mj=window.MathJax;if(composing||!(mj&&mj.startup&&mj.startup.promise))return;
+  composing=true;
+  try{
+    await mj.startup.promise;document.body.classList.add("mj");
+    let lote;
+    while((lote=nextLot()).length){
+      const dentro=lote.flatMap(e=>[...e.querySelectorAll(".tex")]); /* compostos junto com o pai */
+      await mj.typesetPromise(lote);mj.typesetClear(lote);
+      lote.concat(dentro).forEach(e=>e.classList.remove("tex"));
+      await new Promise(ok=>setTimeout(ok,0));
+    }
+  }catch(e){document.body.classList.remove("mj")}
+  composing=false;
+}
+
+/* o lote se mede pelo tamanho do conteúdo: uma resolução inteira vale um lote. Painel fechado fica por último */
+function nextLot(){
+  const els=[...document.querySelectorAll(".tex")].filter(e=>!e.parentElement.closest(".tex")),p=els.indexOf($("panel"));
+  if(p>=0&&$("panel").hidden)els.push(...els.splice(p,1));
+  const lot=[];let size=0;
+  for(const e of els){lot.push(e);size+=e.innerHTML.length;if(size>2500||lot.length>=6)break}
+  return lot;
+}
+/* com a página parada, compõe as resoluções fora da tela, para a aba abrir pronta */
+function warm(){
+  const box=document.createElement("div");box.setAttribute("aria-hidden","true");
+  box.style.cssText=`position:absolute;left:-10000px;top:0;height:0;overflow:hidden;visibility:hidden;width:${$("main").clientWidth}px`;
+  box.append(...RS.map(solution).filter(el=>!el.isConnected));
+  document.body.append(box);typeset();
+}
+
+/* cada questão é montada e composta uma única vez; depois só muda o estado e o lugar */
+const cards={};
+function card(q){
+  if(cards[q.id])return cards[q.id];
+  const opts=PROVA.naoSei&&q.ns!==false?q.o.concat(["Não sei"]):q.o;
+  const long=q.o.some(x=>x.length>40);
+  const el=document.createElement("article");el.className="q tex";
+  el.innerHTML=`<div class="st"><b class="n">${q.rot?q.rot+".":""}</b>${q.s}</div><div class="ops${long?" col":""}">`+
+    opts.map((x,j)=>`<button class="op" data-q="${q.id}" data-l="${L[j]}"><i>(${L[j]})</i><span>${x}</span><span class="mark"></span></button>`).join("")+
+    `</div><button class="reveal" data-r="${q.id}" data-dica="A questão não conta como acerto.">Ver resposta<span class="touch"> (a questão não conta como acerto)</span></button>`;
+  return cards[q.id]=el;
+}
+function question(q,i){
+  const el=card(q),done=!!(st.graded||st.shown[q.id]),mine=st.ans[q.id];
+  if(!q.rot&&i!==undefined)el.querySelector(".n").textContent=`Questão ${i+1}.`;
+  el.querySelectorAll(".op").forEach(x=>{const l=x.dataset.l,key=done&&l===q.k,wrong=done&&mine===l&&l!==q.k;
+    x.classList.toggle("sel",mine===l);x.classList.toggle("key",key);x.classList.toggle("wrong",wrong);
+    x.setAttribute("aria-pressed",mine===l);x.disabled=done;
+    x.lastElementChild.textContent=wrong?"✗ sua":key?"✓ certa":""});
+  el.querySelector(".reveal").hidden=done;
+  if(done){if(!el.val){el.val=document.createElement("div");el.val.className="val tex";el.val.innerHTML=`Resposta: <b>${q.k}</b>. ${q.res||""}`}el.append(el.val)}
+  else if(el.val)el.val.remove();
+  return el;
+}
+
+/* aba Resoluções: uma questão resolvida por tipo, no formato dos blocos 2.0 */
+const solved={};
+const exams=t=>new Set(Q.filter(q=>q.b==="ant"&&q.t===t).map(q=>q.g)).size;
+const node=n=>Array.isArray(n[0])?`<div class="nrow">${n.map(node).join("")}</div>`:`<div class="node ${n[0]}"><div class="t">${n[1]}</div>${n[2]?`<div class="s">${n[2]}</div>`:""}</div>`;
+const arrow='<div class="ar"></div>';
+function solution(x){
+  if(solved[x.id])return solved[x.id];
+  const n=exams(x.t),k=L.indexOf(x.k),col=inner=>`<div class="g4 down">${x.ops.map((_,j)=>j===k?inner:"<div></div>").join("")}</div>`;
+  const el=document.createElement("article");el.className="rbox tex";
+  el.innerHTML=`<div class="hd">Exercício resolvido · ${x.origem||"[Criada]"}${n?` · tipo presente em ${n} ${n>1?"provas":"prova"}`:""}</div><div class="bd" style="--n:${x.ops.length}">`+
+    `<p><b>Como reconhecer.</b> ${x.como} <b>Estratégia.</b> ${x.estr}</p>`+
+    `<div class="enun"><b>Enunciado.</b> ${x.enun}<div class="alts${x.ops.some(o=>o.length>40)?" col":""}">${x.ops.map((o,j)=>`<span><b>(${L[j]})</b> ${o}</span>`).join("")}</div></div>`+
+    `<div class="lbl">RACIOCÍNIO PARA ESSE TIPO DE QUESTÃO</div><div class="enun">${x.pergs.map(([p,a],j)=>`<p><b>Pergunta ${j===x.pergs.length-1?"final":j+1}: ${p}</b> ${a}</p>`).join("")}</div>`+
+    `<div class="lbl">EVOLUÇÃO DAS CONTAS</div><div class="dk">${x.passos.map(([rot,...ns])=>`<div class="plbl">${rot}</div>${ns.map(node).join(arrow)}`).join(arrow)}`+
+    `<div class="plbl">AS ALTERNATIVAS</div><div class="g4">${x.ops.map((o,j)=>node([j===k?"ng":"nr",`(${L[j]}) ${o}`,x.alts[j]])).join("")}</div>`+
+    col(arrow)+col(node(["ng",`Resposta: (${x.k})`]))+`<div class="solo">${arrow}${node(["ng",`Resposta: (${x.k})`])}</div></div></div>`;
+  return solved[x.id]=el;
+}
+const legend='<div class="dk key"><div class="nrow"><div class="node nn"><div class="t">Passo</div></div><div class="node no"><div class="t">Dado</div></div><div class="node nbl"><div class="t">Conta</div></div><div class="node ng"><div class="t">Resultado</div></div><div class="node nr"><div class="t">Armadilha</div></div></div></div>';
+
+function listOfTypes(rows){
+  const n=rows.length,c=Math.max(2,Math.ceil(n/8));
+  return `<div class="list" style="--c:${c};--r:${Math.ceil(n/c)||1};--r2:${Math.ceil(n/2)||1}">${rows.join("")}</div>`;
+}
+
+function label(){$("tipos").textContent=(st.filter.length?`Filtros (${st.filter.length}) `:"Filtros ")+($("panel").hidden?"▾":"▴")}
+
+function render(){
+  const b=bank(),res=solving(),all=res?RS:inGroup(),qs=res?RS.filter(x=>!st.filter.length||st.filter.includes(x.t)):shownQs();
+  $("grupos").hidden=res;
+  document.querySelectorAll(".tools").forEach(x=>x.hidden=res);document.querySelector(".end").hidden=res;
+  $("bancos").hidden=BANKS.length<2;
+  $("bancos").innerHTML=BANKS.map(x=>`<button data-k="${x.id}" aria-pressed="${x.id===b.id}"${x.dica?` data-dica="${x.dica.replace(/"/g,"&quot;")}"`:""}>${x.nome}</button>`).join("");
+  $("bdica").textContent=b.dica||"";
+  // o título acompanha a aba
+  const nomeAba=b.titulo||(b===BANKS[0]?PROVA.titulo:b.nome);
+  $("titulo").textContent=nomeAba;document.title=nomeAba+" ("+PROVA.disciplina+")";
+  $("grupos").innerHTML=b.grupos.concat(b.grupos.length>1?[["*","Todas"]]:[]).map(([k,n])=>`<button data-k="${k}" aria-pressed="${k===group()}">${n}</button>`).join("");
+  label();
+  fill($("panel"),`<p class="hint touch">${$("tipos").dataset.dica}</p>`+
+    listOfTypes(PROVA.tipos.map((name,t)=>{const g=all.filter(q=>q.t===t);if(!g.length)return"";return `<div class="row"><label><input type="checkbox" data-t="${t}" aria-label="Filtrar ${name}"${st.filter.includes(t)?" checked":""}></label><a href="#tipo-${t}" data-go="${t}">${t+1}. ${name}</a><span data-count="${t}"></span></div>`}).filter(Boolean))+(st.filter.length?'<button class="reveal" id="clearf">Mostrar todos os tipos</button>':""));
+  let i=0;
+  const secs=PROVA.tipos.map((name,t)=>{const g=qs.filter(q=>q.t===t);if(!g.length)return null;
+    const s=document.createElement("section");s.className="tipo";s.id="tipo-"+t;
+    s.innerHTML=`<h2${name.includes("$")?' class="tex"':""}>Tipo ${t+1}: ${name}</h2>`;
+    s.append(...g.map(q=>res?solution(q):question(q,i++)));return s}).filter(Boolean);
+  if(res&&secs.length){const k=document.createElement("div");k.innerHTML=legend;secs.unshift(k.firstElementChild)}
+  if(secs.length)$("main").replaceChildren(...secs);
+  else $("main").innerHTML=`<p>${st.graded&&st.onlyWrong?"Nenhuma questão errada nesta seleção.":"Nenhuma questão nesta seleção. Desmarque algum em Filtros."}</p>`;
+  results();tally();typeset();
+}
+/* só redesenha o painel e o resultado quando o texto muda */
+const drawn=new WeakMap();
+function fill(el,html){if(drawn.get(el)===html)return;drawn.set(el,html);el.innerHTML=html;el.classList.add("tex")}
+
+function results(){
+  const el=$("result");el.hidden=!st.graded;if(!st.graded)return;
+  const qs=selected(),ok=qs.filter(right).length;
+  const weak=PROVA.tipos.map((name,t)=>{const g=qs.filter(q=>q.t===t);return{t,name,n:g.length,ok:g.filter(right).length}}).filter(x=>x.ok<x.n).sort((a,b)=>a.ok/a.n-b.ok/b.n||b.n-a.n);
+  const nota=Math.round(100*ok/(qs.length||1))/10; /* a faixa usa o mesmo valor que aparece na tela */
+  el.dataset.faixa=nota<4?"baixa":nota<6?"media":nota<8?"boa":"otima";
+  fill(el,`<h2>Nota: ${nota.toFixed(1).replace(".",",")} ${ok}/${qs.length} certos</h2><div class="in">`+
+    (weak.length?`<b>O que revisar, do pior para o melhor</b>`+weak.map(x=>`<div class="weak"><span>${x.t+1}. ${x.name} (${x.ok}/${x.n})</span><button class="btn" data-train="${x.t}">Refazer este tipo</button></div>`).join("")+`<p><button class="btn go" id="onlyw">${st.onlyWrong?"Ver todas":"Ver só as erradas"}</button></p>`:"<b>Tudo certo nesta seleção.</b>")+`</div>`);
+}
+
+function tally(){
+  const qs=selected(),n=qs.filter(q=>st.ans[q.id]||st.shown[q.id]).length;
+  /* a barra enche e muda de cor; completa, ela dá lugar ao botão Corrigir */
+  const total=qs.length,pct=total?100*n/total:0,full=total>0&&n===total,p=$("prog");
+  p.firstElementChild.style.width=pct+"%";
+  p.dataset.faixa=pct<25?"baixa":pct<50?"media":pct<75?"boa":"otima";
+  p.setAttribute("aria-valuemax",total);p.setAttribute("aria-valuenow",n);
+  p.hidden=st.graded||full;
+  $("grade").hidden=st.graded||!full;
+  $("back").hidden=!st.graded;
+  $("topo").querySelectorAll("[data-act]").forEach(x=>{const o=$(x.dataset.act);x.hidden=o.hidden;x.disabled=o.disabled});
+  if(solving()){p.hidden=true;$("grade").hidden=true;document.querySelectorAll("[data-count]").forEach(s=>s.textContent="");return}
+  document.querySelectorAll("[data-count]").forEach(s=>{const g=inGroup().filter(q=>q.t===+s.dataset.count),d=g.filter(q=>st.ans[q.id]||st.shown[q.id]).length;s.textContent=`${d}/${g.length}`});
+}
+
+const redraw=()=>{const y=scrollY;save();render();scrollTo(0,y)};
+const leave=()=>{st.graded=false;st.onlyWrong=false};
+
+$("main").addEventListener("click",e=>{
+  const op=e.target.closest(".op"),rv=e.target.closest("[data-r]");
+  if(op){const id=op.dataset.q;if(st.ans[id]===op.dataset.l)delete st.ans[id];else st.ans[id]=op.dataset.l;
+    op.parentNode.querySelectorAll(".op").forEach(x=>{const on=st.ans[id]===x.dataset.l;x.classList.toggle("sel",on);x.setAttribute("aria-pressed",on)});save();tally()}
+  if(rv){const id=rv.dataset.r;st.shown[id]=true;save();question(Q.find(q=>q.id===id));tally();typeset()} /* só esta questão muda */
+});
+$("bancos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.b=b.dataset.k;st.filter=[];leave();save();render()});
+$("grupos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.g[bank().id]=b.dataset.k;leave();save();render()});
+/* abrir e fechar só mostra ou esconde: redesenhar as questões refaz todo o LaTeX e trava a tela */
+const setPanel=open=>{$("panel").hidden=!open;$("tipos").setAttribute("aria-expanded",open);label()};
+$("tipos").addEventListener("click",()=>setPanel($("panel").hidden));
+/* um clique no nome ou na caixa filtra; dois cliques (ou toques) no mesmo nome levam até o tipo.
+   No nome, a caixa marca na hora e o filtro espera o intervalo do clique duplo. Pelo teclado, Enter no nome vai ao tipo.
+   O intervalo é contado aqui porque nem todo celular informa o toque duplo */
+let last={t:null,at:0},wait=0;
+function apply(){
+  clearTimeout(wait);
+  const boxes=[...$("panel").querySelectorAll("input[data-t]")],listed=boxes.map(x=>+x.dataset.t);
+  const next=st.filter.filter(t=>!listed.includes(t)).concat(boxes.filter(x=>x.checked).map(x=>+x.dataset.t));
+  if(next.length===st.filter.length&&next.every(t=>st.filter.includes(t)))return;
+  st.filter=next;leave();redraw();
+}
+$("panel").addEventListener("change",apply);
+$("panel").addEventListener("click",e=>{
+  if(e.target.id==="clearf"){clearTimeout(wait);st.filter=[];leave();redraw();return}
+  const a=e.target.closest("[data-go]");if(!a)return;e.preventDefault();
+  if(e.detail){
+    const box=a.parentNode.querySelector("input"),twice=last.t===a.dataset.go&&e.timeStamp-last.at<400;
+    box.checked=!box.checked; /* o segundo clique desfaz a marcação do primeiro */
+    last={t:twice?null:a.dataset.go,at:e.timeStamp};
+    if(!twice){clearTimeout(wait);wait=setTimeout(apply,400);return}
+  }
+  apply();
+  const drop=st.filter.length&&!st.filter.includes(+a.dataset.go),changed=drop||st.onlyWrong;
+  if(drop)st.filter=[];
+  st.onlyWrong=false;setPanel(false);if(changed){save();render()}
+  const t=$("tipo-"+a.dataset.go);if(t)t.scrollIntoView();
+});
+$("result").addEventListener("click",e=>{
+  const tr=e.target.closest("[data-train]");
+  if(tr){const t=+tr.dataset.train;st.g[bank().id]=bank().grupos.length>1?"*":bank().grupos[0][0];st.filter=[t];leave();wipe(selected());save();render();scrollTo(0,0)}
+  if(e.target.id==="onlyw"){st.onlyWrong=!st.onlyWrong;redraw()}
+});
+$("grade").addEventListener("click",()=>{st.graded=true;st.onlyWrong=false;save();render();scrollTo(0,0)});
+$("back").addEventListener("click",()=>{leave();save();render();scrollTo(0,0)});
+$("reset").addEventListener("click",()=>{wipe(selected());leave();redraw()});
+$("undo").addEventListener("click",()=>{if(!backup)return;
+  backup.forEach(x=>{if(st.ans[x.id]||st.shown[x.id])return; /* respondida de novo: a marcação nova vale */
+    if(x.ans)st.ans[x.id]=x.ans;if(x.shown)st.shown[x.id]=x.shown});backup=null;$("undo").disabled=true;redraw()});
+
+/* os botões do topo acionam os do fim da página, que guardam o estado */
+$("topo").addEventListener("click",e=>{const b=e.target.closest("[data-act]");if(b)$(b.dataset.act).click()});
+
+/* dica flutuante: só depois de 1,2 s com o mouse parado (ou foco pelo teclado) */
+const tip=$("tip");let tipWait=0,tipOn=null;
+function hideTip(){clearTimeout(tipWait);tip.hidden=true}
+function armTip(el){hideTip();tipOn=el;tipWait=setTimeout(()=>{if(!el.isConnected)return;tip.textContent=el.dataset.dica;tip.style.left=tip.style.top="0";tip.hidden=false;
+  const a=el.getBoundingClientRect(),t=tip.getBoundingClientRect();
+  tip.style.left=Math.max(8,Math.min(a.left,document.documentElement.clientWidth-t.width-8))+"px";
+  tip.style.top=(a.bottom+8+t.height<innerHeight?a.bottom+8:a.top-t.height-8)+"px"},1200)}
+const withTip=e=>e.target.closest?e.target.closest("[data-dica]"):null;
+addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;const el=withTip(e);
+  if(!el){if(tipOn){tipOn=null;hideTip()}}else if(el!==tipOn||tip.hidden)armTip(el)});
+addEventListener("focusin",e=>{const el=withTip(e);if(el&&el.matches(":focus-visible"))armTip(el)});
+["pointerdown","keydown","scroll","focusout"].forEach(n=>addEventListener(n,hideTip,{passive:true}));
+document.documentElement.addEventListener("pointerleave",hideTip);
+
+$("disc").textContent=PROVA.disciplina;$("sub").textContent=PROVA.subtitulo;
+render();
+addEventListener("load",()=>{typeset();if(RS.length)setTimeout(warm,800)});
+}
+</script>
+</body>
+</html>
